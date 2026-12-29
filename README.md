@@ -1,0 +1,1 @@
+# Everything Launcher patch with Reseam
