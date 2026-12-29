@@ -23,15 +23,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Install the Reseam CLI and signing key
+        env:
+          BUNDLE_SIGNING_KEY_B64: ${{ secrets.BUNDLE_SIGNING_KEY_B64 }}
         run: |
+          set -e
           mkdir -p engine
           version=$(sed -n 's/.*id("app.reseam.workspace") version "\(.*\)".*/\1/p' settings.gradle.kts)
           curl -fsSL -o engine/reseam https://cdn.reseam.app/engine/v$version/reseam-linux-x64
           chmod +x engine/reseam
-          echo "${{ secrets.BUNDLE_SIGNING_KEY_B64 }}" | base64 -d > bundle-signing.key
+          if [ -z "$BUNDLE_SIGNING_KEY_B64" ]; then
+            echo "::error::GitHub Actions secret BUNDLE_SIGNING_KEY_B64 is missing or empty."
+            exit 1
+          fi
+          printf '%s' "$BUNDLE_SIGNING_KEY_B64" | base64 -d > bundle-signing.key
 
       - name: Build the bundle
-        run: ./gradlew bundle --no-daemon
+        run: bash ./gradlew bundle --no-daemon
 
       - name: Upload bundle artifact
         uses: actions/upload-artifact@v7
